@@ -20,10 +20,28 @@ public sealed record Configuration(Modele Modele, string Couleur, IReadOnlyList<
 public class ConfigurationBuilder(IParametresVente parametres) : IConfigurateur<Configuration>
 #pragma warning restore CS9113
 {
-    public void PourModele(Modele modele) => throw new NotImplementedException();
-    public void EnCouleur(string couleur) => throw new NotImplementedException();
-    public void AvecOption(Option option) => throw new NotImplementedException();
-    public Configuration Resultat() => throw new NotImplementedException();
+
+    private Modele? _modele;
+
+    private string _couleur = "blanc";
+
+    private readonly List<Option> _options = new();
+
+    public void PourModele(Modele modele) => _modele = modele;
+    public void EnCouleur(string couleur) => _couleur = couleur;
+    public void AvecOption(Option option) => _options.Add(option);
+    public Configuration Resultat()
+    {
+        if(_modele is null)
+            throw new InvalidOperationException("Le modèle n'a pas été choisi");
+
+        if(_options.Any(o => o.ReserveeA is not null && o.ReserveeA != _modele.Type))
+            throw new InvalidOperationException("Une option n'est pas compatible avec le modèle choisi");
+        
+        var prixHt = _modele.PrixHt + _options.Sum(o => o.PrixHt);
+        var prixTtc = prixHt * (1 + parametres.TauxTva);
+        return new Configuration(_modele, _couleur, _options, prixHt, prixTtc);
+    }
 }
 
 // Partie B.3 : un second builder, autre représentation des mêmes étapes

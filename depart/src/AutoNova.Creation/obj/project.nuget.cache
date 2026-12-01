@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "5WdpZlFU3DY=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\maxim\\source\\repos\\C#\\depart\\src\\AutoNova.Creation\\AutoNova.Creation.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\maxim\\.nuget\\packages\\microsoft.extensions.dependencyinjection\\10.0.0\\microsoft.extensions.dependencyinjection.10.0.0.nupkg.sha512",
+    "C:\\Users\\maxim\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.0\\microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
