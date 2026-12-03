@@ -16,49 +16,82 @@ public sealed record Configuration(Modele Modele, string Couleur, IReadOnlyList<
     decimal PrixHt, decimal PrixTtc);
 
 // Partie B.1 : le builder qui produit une Configuration validée et chiffrée
-#pragma warning disable CS9113 // retirer cette ligne quand le paramètre est utilisé
 public class ConfigurationBuilder(IParametresVente parametres) : IConfigurateur<Configuration>
-#pragma warning restore CS9113
 {
-
     private Modele? _modele;
 
     private string _couleur = "blanc";
 
-    private readonly List<Option> _options = new();
+    private readonly List<Option> _options = [];
 
     public void PourModele(Modele modele) => _modele = modele;
     public void EnCouleur(string couleur) => _couleur = couleur;
-    public void AvecOption(Option option) => _options.Add(option);
+
+    // Une option ajoutée deux fois n'est comptée qu'une fois.
+    public void AvecOption(Option option)
+    {
+        if (!_options.Contains(option))
+            _options.Add(option);
+    }
+
     public Configuration Resultat()
     {
-        if(_modele is null)
-            throw new InvalidOperationException("Le modèle n'a pas été choisi");
+        if (_modele is null)
+            throw new InvalidOperationException("Le modèle n'a pas été choisi.");
 
-        if(_options.Any(o => o.ReserveeA is not null && o.ReserveeA != _modele.Type))
-            throw new InvalidOperationException("Une option n'est pas compatible avec le modèle choisi");
-        
+        var incompatible = _options.FirstOrDefault(o => o.ReserveeA is not null && o.ReserveeA != _modele.Type);
+        if (incompatible is not null)
+            throw new InvalidOperationException(
+                $"L'option « {incompatible.Libelle} » est réservée au type {incompatible.ReserveeA} et ne convient pas au modèle {_modele.Nom}.");
+
         var prixHt = _modele.PrixHt + _options.Sum(o => o.PrixHt);
-        var prixTtc = prixHt * (1 + parametres.TauxTva);
-        return new Configuration(_modele, _couleur, _options, prixHt, prixTtc);
+        var prixTtc = Math.Round(prixHt * (1 + parametres.TauxTva), 2);
+
+        // Copie de la liste : la configuration produite ne doit plus changer si l'on continue d'utiliser le builder.
+        return new Configuration(_modele, _couleur, _options.ToList(), prixHt, prixTtc);
     }
 }
 
 // Partie B.3 : un second builder, autre représentation des mêmes étapes
 public class FicheTexteBuilder : IConfigurateur<string>
 {
-    public void PourModele(Modele modele) => throw new NotImplementedException();
-    public void EnCouleur(string couleur) => throw new NotImplementedException();
-    public void AvecOption(Option option) => throw new NotImplementedException();
-    public string Resultat() => throw new NotImplementedException();
+    private Modele? _modele;
+    private string _couleur = "blanc";
+    private readonly List<Option> _options = [];
+
+    public void PourModele(Modele modele) => _modele = modele;
+    public void EnCouleur(string couleur) => _couleur = couleur;
+    public void AvecOption(Option option) => _options.Add(option);
+
+    public string Resultat()
+    {
+        if (_modele is null)
+            throw new InvalidOperationException("Le modèle n'a pas été choisi.");
+
+        var lignes = new List<string> { $"{_modele.Nom} · {_couleur}" };
+        lignes.AddRange(_options.Select(o => $"+ {o.Libelle}"));
+        return string.Join("\n", lignes);
+    }
 }
 
 // Partie B.2 : le directeur
 public class Packs
 {
-    public TResultat Famille<TResultat>(IConfigurateur<TResultat> configurateur, Modele modele) =>
-        throw new NotImplementedException();
+    public TResultat Famille<TResultat>(IConfigurateur<TResultat> configurateur, Modele modele)
+    {
+        configurateur.PourModele(modele);
+        configurateur.EnCouleur("gris");
+        configurateur.AvecOption(Catalogue.Gps);
+        configurateur.AvecOption(Catalogue.Attelage);
+        return configurateur.Resultat();
+    }
 
-    public TResultat Urbain<TResultat>(IConfigurateur<TResultat> configurateur, Modele modele) =>
-        throw new NotImplementedException();
+    public TResultat Urbain<TResultat>(IConfigurateur<TResultat> configurateur, Modele modele)
+    {
+        configurateur.PourModele(modele);
+        configurateur.EnCouleur("blanc");
+        configurateur.AvecOption(Catalogue.Gps);
+        configurateur.AvecOption(Catalogue.TopCase);
+        return configurateur.Resultat();
+    }
 }
